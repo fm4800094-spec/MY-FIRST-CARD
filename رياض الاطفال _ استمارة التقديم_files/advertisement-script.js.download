@@ -1,0 +1,22 @@
+﻿$(function () {
+
+    $('#hideshowx').click('click', function (event) {
+        $('#popup-ads').hide();
+    });
+
+    $.ajax({
+        type: "GET",
+        url: "/api/results/Result-Advertisement",
+        success: function (data) {
+            $('#popup-ads').hide();
+            // $('#popup-ads').show();
+        },
+        failure: function () {
+            alert("حدث خطأ ما");
+            $('#popup-ads').hide();
+        },
+        error: function () {
+            $('#popup-ads').hide();
+        }
+    });
+});

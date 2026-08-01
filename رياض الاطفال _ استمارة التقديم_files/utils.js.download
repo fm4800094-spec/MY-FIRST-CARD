@@ -1,0 +1,69 @@
+﻿/* allow arabic only if characters and allow numbers only if number */
+validateKey = (e, element, type, operation) => {
+    debugger
+    let pattern = /^[\u0621-\u064A 0-9]+$/;
+    if (type === "num") {
+        pattern = /^[0-9]+$/;
+    }
+    if (!pattern.test(e.key)) {
+        e.preventDefault();
+        if (type === "num") {
+            $(`#${operation}${element.id}_error`).text("يسمح بالارقام فقط");
+        }
+        else {
+            $(`#${element.id}_error`).text("يسمح باللغة العربية فقط");
+        }
+        return
+    }
+    $(`#${element.id}_error`).text('');
+};
+createAjaxCall = (method, type, params, callback) => {
+    $.ajax({
+        type: type,
+        url: '/api/kindergarten/' + method,
+        contentType: "application/json; charset=utf-8",
+        data: JSON.stringify(params)
+    }).done(function (data) {
+        callback(data, true);
+    }).fail(function (error) {
+        console.log(error);
+       callback(error, false);
+    });
+};
+
+validateParentSSN = () => {
+    var pattern = /(2)[0-9][0-9](0[1-9]|1[0-2])(0[1-9]|(1|2)[0-9]|3[0-1])(01|02|03|04|05|11|12|13|14|15|16|17|18|19|21|22|23|24|25|26|27|28|29|31|32|33|34|35|88)\d\d\d\d\d/;
+    if (pattern.test($("#parentSSN").val())) {
+        $("#parentSSN_error").text('');
+        return;
+    }
+
+    $("#parentSSN_error").text('الرقم القومي غير صحيح');
+
+};
+
+validatePhone = () => {
+    if ($("#phone").val() !== "" && !/[0-9]{8-10}/.test($("#phone").val())) {
+        $("#phone_error").text('تليفون غير صحيح');
+    }
+};
+
+validateMobile = () => {
+    if (!/(01)[0125][0-9]{8}/.test($("#mobile").val())) {
+        $("#mobile_error").text('موبيل غير صحيح');
+    }
+};
+
+
+function appendSchoolTypeToDropdown(elementId, data, selectedValue = 0, disabled = false) {
+    debugger
+    let mapList = '<option value="0" selected="selected">&lt;  اختر &gt;</option>';
+    for (const item of data) {
+        mapList += `<option value="${item.PK_ID}">${item.Type}</option>`;
+    }
+
+    $(`#${elementId}`).find('option').remove().end().append(mapList);
+    $(`#${elementId}`).val(selectedValue);
+    $(`#${elementId}`).attr('disabled', disabled);
+    refreshSelect();
+}

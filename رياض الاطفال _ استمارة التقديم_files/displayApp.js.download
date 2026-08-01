@@ -1,0 +1,54 @@
+﻿$(document).ready(() => {
+
+    debugger
+    var RedirectLocal = localStorage.getItem("GetRedirectFrom");
+    var appID = localStorage.getItem("appID") !== null ? localStorage.getItem("appID") : 0;
+    if (appID === 0) {
+        window.location.href = "Index";
+    } else {
+        localStorage.clear();
+    }
+
+    // get Application data
+    createAjaxCall("getApp/" + appID, "POST", '', (data, success) => {
+        debugger
+        if (success && data[0]) {            
+
+            for (var prop in data[0]) {
+                $(`#${prop}`).text(data[0][prop]);
+            }
+
+            debugger
+            // bind desires.
+            var desires = data[0]["Desires"].length > 0 ? data[0]["Desires"].split(',') : [];
+            for (var i = 0; i < desires.length; i++) {
+                if (i == 0)
+                    $("#SchoolName").text(desires[i]);
+
+                $(`#SchoolName${i + 1}`).text(desires[i]);
+            }
+
+            // bind age on first of october
+            $("#Age").text(`${data[0]["Year"]} سنة - ${data[0]["Month"]} شهر - ${data[0]["Day"]} يوم `);
+
+            if (RedirectLocal != null) {
+                if (RedirectLocal == 'edit') {
+                    $("#PrintId1").show();
+                    $("#PrintId2").show();
+                    $("#PrintId3").show();
+                    $("#PrintAppId1").hide();
+                    $("#PrintAppId2").hide();
+                    $("#PrintAppId3").hide();
+                    $("#PrintAppId4").hide();
+                    $("#PrintAppId5").hide();
+                    $("#PrintAppId6").hide();
+                }
+            }
+        }
+    });
+
+    $("#backBtn").click(() => {
+        window.location.href = 'Index';
+    });
+
+});

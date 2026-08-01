@@ -1,0 +1,672 @@
+let stuRes = {
+    merchantRefNo: 131313,
+    stageID: 0,
+    gradeId: 0,
+    studentKey: 0,
+    mobileNo: 0,
+    paymentCode: 0,
+    visaPaymentMethod: 0,
+    gov: -1,
+    school: -1,
+};
+
+let showVisa = 1;
+let data = [
+    {
+        id: 11,
+        parentId: 0,
+        stageID: 0,
+        name: "الخطوة الاولى: إتمام عملية الدفع للإستعلام عن النتيجة.",
+    },
+    {
+        id: 12,
+        parentId: 0,
+        stageID: 0,
+        name: "الخطوة الثانية: إستلام النتيجة بعد إتمام عملية الدفع.",
+    },
+
+    { id: 111, parentId: 12, stageID: 0, name: "نتيجة سنوات النقل للتعليم الاساسي" },
+    { id: 9, parentId: 12, stageID: 2, name: "نتيجة الصف الثالث الاعدادى" },
+    { id: 222, parentId: 12, stageID: 0, name: "نتيجة المرحلة الثانوية" },
+    { id: 40, parentId: 12, stageID: 4, name: "نتيجة التعليم الفني" },
+
+    { id: 13, parentId: 11, stageID: 0, name: "الدفع عن طريق البطاقة الإئتمانية" },
+    { id: 14, parentId: 11, stageID: 0, name: "الدفع عن طريق كود فورى" },
+
+    { id: 111, parentId: 13, stageID: 0, name: "نتيجة سنوات النقل للتعليم الاساسي" },
+    { id: 9, parentId: 13, stageID: 2, name: "نتيجة الصف الثالث الاعدادى" },
+    { id: 222, parentId: 13, stageID: 0, name: "نتيجة المرحلة الثانوية" },
+    { id: 40, parentId: 13, stageID: 4, name: "نتيجة التعليم الفني" },
+
+    { id: 111, parentId: 14, stageID: 0, name: "نتيجة سنوات النقل للتعليم الاساسي" },
+    { id: 9, parentId: 14, stageID: 2, name: "نتيجة الصف الثالث الاعدادى" },
+    { id: 222, parentId: 14, stageID: 0, name: "نتيجة المرحلة الثانوية" },
+    { id: 40, parentId: 14, stageID: 4, name: "نتيجة التعليم الفني" },
+
+
+    { id: 1, parentId: 111, stageID: 1, name: "الصف الأول الابتدائى" },
+    { id: 2, parentId: 111, stageID: 1, name: "الصف الثاني الابتدائى" },
+    { id: 3, parentId: 111, stageID: 1, name: "الصف الثالث الابتدائى" },
+    { id: 4, parentId: 111, stageID: 1, name: "الصف الرابع الابتدائى" },
+    { id: 5, parentId: 111, stageID: 1, name: "الصف الخامس الابتدائى" },
+    { id: 6, parentId: 111, stageID: 1, name: "الصف السادس الابتدائى" },
+    { id: 7, parentId: 111, stageID: 2, name: "الصف الاول الاعدادى" },
+    { id: 8, parentId: 111, stageID: 2, name: "الصف الثانى الاعدادى" },
+    { id: 31, parentId: 222, stageID: 3, name: "الصف الاول الثانوي" },
+    { id: 32, parentId: 222, stageID: 3, name: "الصف الثانى الثانوي" },
+
+
+    { id: 41, parentId: 40, stageID: 4, name: "الصف الاول تعليم فني" },
+    { id: 42, parentId: 40, stageID: 4, name: "الصف الثانى تعليم فني" },
+    { id: 43, parentId: 40, stageID: 4, name: "الصف الثالث تعليم فني" },
+    { id: 44, parentId: 40, stageID: 4, name: "الصف الرابع تعليم فني" },
+
+
+];
+
+if (showVisa !== 1) {
+    data = data.filter((item) => !(item.id === 13 && item.parentId === 11));
+}
+let baseURL = "https://www.gizaedu.net/";
+
+let showStagesMenu = 2;
+// 0 show all education stages except 3RdPrep
+// 1 show only 3RdPrep
+// 2 show all education stages
+let withNationalID = 1;
+let stage = 1;
+let openCloseFlag = 0;
+let termsAndConditions = 0;
+let time;
+let logo = "/Chatbot/icons/bot.png"; //ChatBot Logo
+let notification = 1;
+let announcement = "لمعرفة نتيجتك للفصل الدراسى <br>الثانى لعام 2024-2025"; //Announcement content
+let myRegex = /^01[0125][0-9]{8}$/; //Mobile Regex
+let delayTime = 1000;
+let educationOptions = [];
+let confirmSchoolAndGov = 0;
+
+var lastMsg = document.getElementById("chatArea");
+
+$("#chatbox").on("click", ".clickable", function () {
+    $(this).css("background-color", "rgba(255, 219,77)");
+    $(this).removeClass("clickable");
+    showMenu($(this).attr("name"), $(this).data("stageid"));
+});
+
+startChat();
+getEducations();
+
+function getEducations() {
+    return fetch(`${baseURL}api/results/GetEducations`)
+        .then((response) => response.json())
+        .then((data) => {
+            educationOptions = data.map((education) => ({
+                value: education.EducationId,
+                label: education.EducationName,
+            }));
+        });
+}
+
+async function getSchoolsLookUp() {
+    var govDropdownDropdown = document.getElementById(
+        `govDropdown${stuRes.gradeId}`
+    ).value;
+
+    if (govDropdownDropdown != -1) {
+        try {
+            const response = await fetch(
+                `${baseURL}api/results/GetSchools?EducationId=${govDropdownDropdown}`
+            );
+
+            if (!response.ok) {
+                throw new Error("Network response was not ok");
+            }
+
+            const data = await response.json();
+
+            var schoolsDropdown = document.getElementById(
+                `schoolsDropdown${stuRes.gradeId}`
+            );
+
+            // Keep the first option and remove subsequent options
+            while (schoolsDropdown.options.length > 1) {
+                schoolsDropdown.remove(1);
+            }
+            schoolsDropdown.selectedIndex = 0;
+
+            data.forEach((item) => {
+                var option = document.createElement("option");
+                option.value = item.SchoolId; // Fix: Use item.SchoolId instead of undefined variable SchoolId
+                option.text = item.SchoolName;
+                schoolsDropdown.appendChild(option);
+            });
+        } catch (error) {
+            console.error("Error:", error);
+        }
+    }
+}
+
+//Open and Chat Bot Btn
+function openAndCloseChat() {
+    if (openCloseFlag == 0) {
+        document.getElementById("chatBot").style.display = "flex";
+        $("#iconOpenClose").attr("src", "/Chatbot/icons/close.svg");
+        document.getElementById("outerChatContainer").style.animationPlayState =
+            "paused";
+        closeAnnouncement("none");
+        openCloseFlag = 1;
+    } else {
+        document.getElementById("chatBot").style.display = "none";
+        $("#iconOpenClose").attr("src", logo);
+        document.getElementById("outerChatContainer").style.animationPlayState =
+            "running";
+        defaultChatState();
+        openCloseFlag = 0;
+        closeAnnouncement("flex");
+    }
+}
+
+//Greating Msg
+function welcomeBotMsg() {
+    let welcome =
+        "اهلا بك, للحصول على نتيجتك<br />الخطوة الاولى: قم بالضغط على زر إتمام عملية الدفع للإستعلام عن النتيجة.<br />الخطوة الثانية: بعد إتمام عملية الدفع قم بالضغط على زر إستلام النتيجة.";
+    botHtml = `<div class="botTextMsgStyle"><img src=${logo}><span>${welcome}</span></div>`;
+    $("#chatbox").append(botHtml);
+    lastMsg.scrollTop = lastMsg.scrollHeight;
+}
+
+//Default Chat State
+function defaultChatState() {
+    $("#chatbox div").remove();
+    $("#chatbox p").remove();
+    $("#chatbox button").remove();
+    welcomeBotMsg();
+    showMenu();
+    $("#userInput").val("");
+    stage = 1;
+    termsAndConditions = 0;
+    stuRes.visaPaymentMethod = 0;
+    stuRes.paymentCode = 0;
+    stuRes.gradeId = 0;
+    stuRes.mobileNo = 0;
+    stuGradeName = 0;
+    stuGradeNo = 0;
+    stuRes.studentKey = 0;
+    stuRes.gov = -1;
+    stuRes.school = -1;
+    confirmSchoolAndGov = 0;
+    stuRes.stageID = 0;
+}
+
+//Start chatBot
+function startChat() {
+    welcomeBotMsg();
+    showMenu();
+    document.getElementById("iconOpenClose").src = logo;
+
+    if (announcement != "") {
+        closeAnnouncement("flex");
+        displayAnnouncement(announcement);
+    } else closeAnnouncement("none");
+}
+
+function confirmSchool() {
+    var schoolValue = document.getElementById(
+        `schoolsDropdown${stuRes.gradeId}`
+    ).value;
+    var govValue = document.getElementById(`govDropdown${stuRes.gradeId}`).value;
+    if (schoolValue == -1 || govValue == -1)
+        botHtml = `<div class="botTextMsgStyle erorrStyle"><img src=${logo}><span>قم بإختيار الأدارة و المدرسة</span></div>`;
+    else {
+        $("#confirmSchoolGovBtn").hide();
+        $(`#schoolsDropdown${stuRes.gradeId}`).prop("disabled", true);
+        $(`#govDropdown${stuRes.gradeId}`).prop("disabled", true);
+        stuRes.gov = govValue;
+        stuRes.school = schoolValue;
+        confirmSchoolAndGov = 1;
+        stuRes.gov = govValue;
+        stuRes.school = schoolValue;
+        botHtml = `<div class="botTextMsgStyle"><img src=${logo}><span> قم بادخال رقم الجلوس</span></div>`;
+    }
+    printBotResponses(botHtml);
+}
+
+//Chose Educational level
+function showMenu(pId = 0, stageID = 0) {
+    if (pId == 12) {
+        stage = 10;
+    } else if (pId == 11) {
+        stage = 1;
+    }
+    stuRes.stageID = stageID;
+    let botHtml = '<div class="gradesBox">';
+    let res = data.filter((g) => g.parentId == pId);
+    stuRes.mobileNo = "";
+    stuRes.studentKey = "";
+    if (pId == 13) {
+        stuRes.visaPaymentMethod = true;
+    }
+    if (res.length > 0) {
+        for (let i = 0; i < res.length; i++) {
+            if (showStagesMenu == 2) {
+                botHtml += `<button name='${res[i].id}' data-stageID='${res[i].stageID}' class="gradesBtnStyle clickable">
+      ${res[i].name}
+    </button>`;
+            } else if (
+                showStagesMenu == 1 &&
+                [11, 12, 13, 14, 2, 9, 16].includes(res[i].id)
+            ) {
+                botHtml += `<button name='${res[i].id}' data-stageID='${res[i].stageID}' class="gradesBtnStyle clickable">
+      ${res[i].name}
+    </button>`;
+            } else if (showStagesMenu == 0 && ![2, 9, 16].includes(res[i].id)) {
+                botHtml += `<button name='${res[i].id}' data-stageID='${res[i].stageID}' class="gradesBtnStyle clickable">
+      ${res[i].name}
+    </button>`;
+            }
+        }
+        $("#chatbox").append(botHtml + "</div>");
+    } else {
+        if (pId == 15 && withNationalID == 0) {
+            botHtml = `<div class="botTextMsgStyle"><img src=${logo}><span>
+  <label for="govDropdown${stuRes.gradeId}">الأدارة:</label>
+  <select class="listStyle" id="govDropdown${stuRes.gradeId
+                }" onchange="getSchoolsLookUp()" style="width: 200px;">
+    <option selected disabled value="-1">اختار الأدارة</option>
+    ${educationOptions
+                    .map(
+                        (option) => `<option value="${option.value}">${option.label}</option>`
+                    )
+                    .join("")}
+  </select>
+
+  <label for="schoolsDropdown${stuRes.gradeId}">المدرسة:</label>
+  <select class="listStyle" id="schoolsDropdown${stuRes.gradeId
+                }" style="width: 200px;">
+    <option selected disabled value="-1">اختار المدرسة</option>
+  </select><br />
+
+  <button id="confirmSchoolGovBtn" class='answertBtn' onclick="confirmSchool()">تأكيد</button>
+</span></div>`;
+
+            stage = 10;
+        } else if (pId == 15 && withNationalID == 1) {
+            stuRes.gradeId = 9;
+            botHtml = `<div class="botTextMsgStyle"><img src=${logo}><span>قم بادخال الرقم القومى</span></div>`;
+            stage = 10;
+        } else if (pId == 16 || pId == 18) {
+            stuRes.gradeId = 9;
+            botHtml = `<div class="botTextMsgStyle"><img src=${logo}><span> قم بادخال رقم الجلوس</span></div>`;
+            stage = 10;
+        } else if (pId == 9 && withNationalID == 0) {
+            stuRes.gradeId = pId;
+            botHtml = `<div class="botTextMsgStyle"><img src=${logo}><span> قم بادخال رقم الجلوس</span></div>`;
+        } else if (pId == 9 && withNationalID == 1) {
+            stuRes.gradeId = pId;
+            botHtml = `<div class="botTextMsgStyle"><img src=${logo}><span>قم بادخال رقم الجلوس</span></div>`;
+        } else if (withNationalID == 1) {
+            stuRes.gradeId = pId;
+            botHtml = `<div class="botTextMsgStyle"><img src=${logo}><span>قم بادخال الرقم القومى</span></div>`;
+        } else if (withNationalID == 0) {
+            stuRes.gradeId = pId;
+            botHtml = `<div class="botTextMsgStyle"><img src=${logo}><span>
+  <label for="govDropdown${stuRes.gradeId}">الأدارة:</label>
+  <select class="listStyle" id="govDropdown${stuRes.gradeId
+                }" onchange="getSchoolsLookUp()" style="width: 200px;">
+    <option selected disabled value="-1">اختار الأدارة</option>
+    ${educationOptions
+                    .map(
+                        (option) => `<option value="${option.value}">${option.label}</option>`
+                    )
+                    .join("")}
+  </select>
+
+  <label for="schoolsDropdown${stuRes.gradeId}">المدرسة:</label>
+  <select class="listStyle" id="schoolsDropdown${stuRes.gradeId
+                }" style="width: 200px;">
+    <option selected disabled value="-1">اختار المدرسة</option>
+  </select><br />
+
+  <button id="confirmSchoolGovBtn" class='answertBtn'  onclick="confirmSchool()">تأكيد</button>
+</span></div>`;
+        }
+
+        printBotResponses(botHtml);
+    }
+    lastMsg.scrollTop = lastMsg.scrollHeight;
+}
+
+function backToMainMenu() {
+    let botHtml = `<div class="gradesBox"><button class="gradesBtnStyle" onclick="defaultChatState()" >
+        العودة للقائمة الرئيسية
+        </button></div>`;
+    $("#chatbox").append(botHtml);
+}
+
+//Default Send Button
+function sendButton() {
+    let userText = $("#userInput").val();
+    let botHtml = "";
+    let erorr = "";
+    let schoolValue = 0;
+    let govValue = 0;
+    if (document.getElementById(`schoolsDropdown${stuRes.gradeId}`)) {
+        schoolValue = document.getElementById(
+            `schoolsDropdown${stuRes.gradeId}`
+        ).value;
+        govValue = document.getElementById(`govDropdown${stuRes.gradeId}`).value;
+    }
+    if (userText == "") return;
+
+    if (
+        stage == 1 &&
+        !["9"].includes(stuRes.gradeId) &&
+        stuRes.studentKey == "" &&
+        withNationalID == 0 &&
+        confirmSchoolAndGov == 0
+    ) {
+        erorr = `<div class="botTextMsgStyle erorrStyle"><img src=${logo}><span>قم بإختيار الأدارة و المدرسة</span></div>`;
+    } else if (
+        stage == 1 &&
+        !["9"].includes(stuRes.gradeId) &&
+        userText.length != 14 &&
+        stuRes.studentKey == "" &&
+        withNationalID == 1
+    ) {
+        erorr = `<div class="botTextMsgStyle erorrStyle"><img src=${logo}><span>الرقم القومى غير صحيح<br>قم بادخال الرقم القومى مرة اخرى</span></div>`;
+    } else if (stage == 1 && stuRes.studentKey == "") {
+        stage = 2;
+        stuRes.studentKey = userText;
+        if (stuRes.mobileNo == "") {
+            botHtml = `<div class="botTextMsgStyle"><img src=${logo}><span>قم بادخال رقم الموبايل</span></div>`;
+        }
+    } else if (stage == 2 && stuRes.mobileNo == "") {
+        if (userText != userText.match(myRegex)) {
+            erorr = `<div class="botTextMsgStyle erorrStyle"><img src=${logo}><span>رقم الموبايل غير صحيح<br>قم بادخال رقم الموبايل مرة اخرى</span></div>`;
+        } else {
+            stuRes.mobileNo = userText;
+            stage = 3;
+        }
+    } else if (
+        stage == 10 &&
+        schoolValue == -1 &&
+        govValue == -1 &&
+        !["9",].includes(stuRes.gradeId) &&
+        withNationalID == 0
+    ) {
+        erorr = `<div class="botTextMsgStyle erorrStyle"><img src=${logo}><span>قم بإختيار الأدارة و المدرسة</span></div>`;
+
+        let userHtml =
+            ' <div id="userMsg" class="userText"><span>' + userText + "</span></div>";
+
+        $("#userInput").val("");
+        time = displayTime();
+        $("#chatbox").append(time);
+        $("#chatbox").append(userHtml);
+        printBotResponses(erorr);
+        return;
+    } else if (
+        stage == 10 &&
+        userText.length != 14 &&
+        !["9"].includes(stuRes.gradeId) &&
+        withNationalID == 1
+    ) {
+        erorr = `<div class="botTextMsgStyle erorrStyle"><img src=${logo}><span>الرقم القومى غير صحيح<br>قم بادخال الرقم القومى مرة اخرى</span></div>`;
+
+        let userHtml =
+            ' <div id="userMsg" class="userText"><span>' + userText + "</span></div>";
+
+        $("#userInput").val("");
+        time = displayTime();
+        $("#chatbox").append(time);
+        $("#chatbox").append(userHtml);
+        printBotResponses(erorr);
+        return;
+    } else if (stage == 10) {
+        stuRes.studentKey = userText;
+        // displayTyping();
+        if (stuRes.gradeId == 31 || stuRes.gradeId == 41) stuRes.gradeId = 10;
+        else if (stuRes.gradeId == 32 || stuRes.gradeId == 42) stuRes.gradeId = 11;
+        else if (stuRes.gradeId == 43) stuRes.gradeId = 12;
+        else if (stuRes.gradeId == 44) stuRes.gradeId = 13;
+        getResult(stuRes.studentKey, stuRes.gov, stuRes.school);
+        stage = 11;
+    }
+    //   if (stage == 10) {
+    //   stuRes.studentKey = userText;
+    //   botHtml = `<div class="botTextMsgStyle"><img src=${logo}><span>قم بادخال كود الدفع الخاص بك</span></div>`;
+    //   stage = 11;
+    // }
+
+    let userHtml =
+        ' <div id="userMsg" class="userText"><span>' + userText + "</span></div>";
+    $("#userInput").val("");
+    time = displayTime();
+    $("#chatbox").append(time);
+    $("#chatbox").append(userHtml);
+
+    if (erorr != "") {
+        printBotResponses(erorr);
+    }
+    if (botHtml != "") {
+        printBotResponses(botHtml);
+    }
+
+    if (stuRes.mobileNo != "" && stuRes.studentKey != "" && stage != 4) {
+        displayData(stuRes.gradeId, stuRes.studentKey, stuRes.mobileNo);
+    }
+    lastMsg.scrollTop = lastMsg.scrollHeight;
+}
+
+// Press enter to send a message
+$("#userInput").keypress(function (e) {
+    if (e.which == 13) {
+        sendButton();
+    }
+});
+
+//Close announcement div
+function closeAnnouncement(state) {
+    document.getElementById("hintBox").style.display = state;
+    document.getElementById("notification").style.display = state;
+}
+
+//Display inserted data
+function displayData(stuGradeNo, stuId, stuMob) {
+    let stuGradeName = getGradeFullName(stuGradeNo);
+    if (stuRes.gradeId == 31 || stuRes.gradeId == 41) stuRes.gradeId = 10;
+    else if (stuRes.gradeId == 32 || stuRes.gradeId == 42) stuRes.gradeId = 11;
+    else if (stuRes.gradeId == 43) stuRes.gradeId = 12;
+    else if (stuRes.gradeId == 44) stuRes.gradeId = 13;
+    let choise = `<button id= 'yesBtn' class='answertBtn' onClick='fetchData(stuRes.gradeId, stuRes.studentKey, stuRes.mobileNo,stuRes.gov,stuRes.school,stuRes.visaPaymentMethod)'>نعم</button> <button id='noBtn' class='answertBtn' onClick='defaultChatState()'>لا</button>`;
+    botHtml = `<div class="botTextMsgStyle"><img src=${logo}><span>هل انت متأكد أن البيانات صحيحة؟<br><br>المرحلة الدراسية: ${stuGradeName}<br>كود الطالب: ${stuId}<br>رقم الموبايل: ${stuMob}<br><br>${choise} </span> </div>`;
+    printBotResponses(botHtml);
+}
+
+//Print bot responses
+function printBotResponses(botResponse) {
+    displayTyping();
+    time = displayTime();
+    setTimeout(() => {
+        {
+            hideTyping();
+            $("#chatbox").append(time);
+            $("#chatbox").append(botResponse);
+
+            lastMsg.scrollTop = lastMsg.scrollHeight;
+        }
+    }, delayTime);
+}
+
+//Convert grade number to grade name
+function getGradeFullName(gradeNum) {
+
+    if (gradeNum == 10 && stuRes.stageID == 3) gradeNum = 31;
+    else if (gradeNum == 11 && stuRes.stageID == 3) gradeNum = 32;
+    else if (gradeNum == 10 && stuRes.stageID == 4) gradeNum = 41;
+    else if (gradeNum == 11 && stuRes.stageID == 4) gradeNum = 42;
+    else if (gradeNum == 12) gradeNum = 43;
+    else if (gradeNum == 13) gradeNum = 44;
+
+    let stuGradeName = data.find((item) => item.id == gradeNum).name;
+    return stuGradeName;
+}
+
+//Show announcement window
+function displayAnnouncement(announce) {
+    botHtml = `<p>${announce}</p>`;
+    $("#hintBox").append(botHtml);
+}
+
+//Generate time
+function displayTime() {
+    let today = new Date();
+    hours = today.getHours();
+    minutes = today.getMinutes();
+    let time = hours + ":" + minutes;
+    return `<p class='timeStyle'> ${time} </p>`;
+}
+
+//Show typing message
+function displayTyping() {
+    botHtml = `<div id="botTyping" class="botTextMsgStyle"><img src=${logo}><span id="boltStyle">...</span></div>`;
+    $("#chatbox").append(botHtml);
+    lastMsg.scrollTop = lastMsg.scrollHeight;
+}
+
+//Hide typing message
+function hideTyping() {
+    $("#botTyping").remove();
+}
+
+//Print data of success proccess
+function printSuccessProcess(processNo, gradeNo, stuCode, stuMobile) {
+    let gradeName = getGradeFullName(gradeNo);
+    stage = 4;
+    let choise = `<div class="gradesBox"><button id="finishBtn" class="choiseNextProcessBtn" onclick="endChat()">انهاء</button> <button id="startNwBtn" class="choiseNextProcessBtn" onclick="defaultChatState()">بدء محادثة جديدة</button></div>`;
+    botHtml = `<div class="botTextMsgStyle"><img src=${logo}><span>تمت العملية بنجاح<br>كود فورى:  
+    ${processNo} 
+    <br> المرحلة الدراسية: 
+    ${gradeName}
+    <br>  كود الطالب: 
+    ${stuCode}
+    <br> رقم الموبايل:  
+    ${stuMobile}
+    <br>
+    برجاء التوجه الي اقرب فرع فوري او من خلال تطبيق MyFawry ودفع مبلغ 25 جنيه شاملة الضريبة للكود
+     ${processNo}<br><br> و بمجرد اتمام عملية الدفع برجاء العوده و اختيار إستلام النتيجة و إدخال كود إتمام العملية و ستظهر لك النتيجة بالتفصيل
+   <br>
+   ${choise}
+     </span></div> `;
+    printBotResponses(botHtml);
+
+    $("#userInput").val("");
+}
+
+async function fetchData(
+    gradeId,
+    stuKey,
+    stuMobile,
+    educationID,
+    schoolID,
+    visaPaymentMethod
+) {
+    if (educationID == -1) educationID = null;
+    if (schoolID == -1) schoolID = null;
+    $("#yesBtn").remove();
+    $("#noBtn").remove();
+    let userHtml;
+    let erorr;
+    userHtml = '<p class="userText"><span>نعم</span></p>';
+    time = displayTime();
+    $("#chatbox").append(time);
+    $("#chatbox").append(userHtml);
+    hideTyping();
+    displayTyping();
+    const response = await fetch(
+        `${baseURL}api/results/ChatBot/RequestResult?MerchantRefNo=${131313}&GradeId=${gradeId}&StageId=${stuRes.stageID}&StudentKey=${stuKey}&MobileNo=${stuMobile}&EducationId=${educationID}&SchoolId=${schoolID}&isVisa=${visaPaymentMethod}`
+    );
+    const data = await response.json();
+    hideTyping();
+    //Faild Request
+    if (data.Success == false) {
+        //Seat number erorr
+        if (data.FawryCode == -1 || data.FawryCode == -8) {
+            erorr = `<div class="botTextMsgStyle erorrStyle"><img src=${logo}><span> قم بادخال رقم الجلوس مرة اخرى<br>${data.Message}</span></div>`;
+            printBotResponses(erorr);
+            stuRes.studentKey = "";
+            stage = 1;
+        }
+
+        //National ID erorr
+        else if (data.FawryCode == -4) {
+            erorr = `<div class="botTextMsgStyle erorrStyle"><img src=${logo}><span>قم بادخال الرقم القومى مرة اخرى<br>${data.Message}</span></div>`;
+            printBotResponses(erorr);
+            stuRes.studentKey = "";
+            stage = 1;
+        }
+
+        //Phone Number erorr
+        else if (data.FawryCode == -6) {
+            erorr = `<div class="botTextMsgStyle erorrStyle"><img src=${logo}><span>قم بادخال رقم الموبايل مرة اخرى<br>${data.Message}</span></div>`;
+            printBotResponses(erorr);
+            stuRes.mobileNo = "";
+            stage = 2;
+        }
+    } else if (visaPaymentMethod == 1) {
+        let choise = `<div class="gradesBox"><button id="finishBtn" class="choiseNextProcessBtn" onclick="endChat()">انهاء</button> <button id="startNwBtn" class="choiseNextProcessBtn" onclick="defaultChatState()">بدء محادثة جديدة</button></div>`;
+        // window.open('http://62.67.51.94:21192/Results/Fawry', "_blank");
+        window.open(
+            `${baseURL}Results/Fawry?MerchantRefNo=${data.Message}`,
+            "_blank"
+        );
+        printBotResponses(`<div class="botTextMsgStyle"><img src=${logo}><span>قم بالدفع عن طريق بطاقتك الإتمانية للحصول على كود الدفع للإستعلام عن النتيجة 
+        ${choise}</span></div>`);
+        visaPaymentMethod = 0;
+        stage = 4;
+        return;
+    } else {
+        //Success request
+        printSuccessProcess(
+            data.FawryCode,
+            stuRes.gradeId,
+            stuRes.studentKey,
+            stuRes.mobileNo
+        );
+    }
+}
+
+async function getResult(studentKey, educationID, schoolID) {
+    if (educationID == -1) educationID = null;
+    if (schoolID == -1) schoolID = null;
+    time = displayTime();
+    const response = await fetch(
+        `${baseURL}api/results/ChatBot/GetResultByNationalId?StudentKey=${studentKey}&EducationId=${educationID}&SchoolId=${schoolID}`
+    );
+    const data = await response.json();
+    hideTyping();
+    //Success Request
+    if (data.Success == true) {
+        if (data.Code == 1) {
+            //Success request
+            stage = 20;
+            let choise = `<div class="gradesBox"><button id="finishBtn" class="choiseNextProcessBtn" onclick="endChat()">انهاء</button> <button id="startNwBtn" class="choiseNextProcessBtn" onclick="defaultChatState()">بدء محادثة جديدة</button></div>`;
+            let botHtml = `<div class="botTextMsgStyle"><img src=${logo}><span>${data.Message}
+          ${choise}
+            </span></div>`;
+            printBotResponses(botHtml);
+        }
+    } else {
+        console.log("error");
+    }
+}
+
+//Chat Ending Message
+function endChat() {
+    $("#chatbox button").remove();
+    botHtml = `<div class="botTextMsgStyle"><img src=${logo}><span>شكرا, يسعدنا تواصلكم دائما</span></div>`;
+    printBotResponses(botHtml);
+    $("#userInput").val("");
+    lastMsg.scrollTop = lastMsg.scrollHeight;
+}

@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>صفحتي الشخصية الأولى</title>
+    <style>
+        body {
+            background-color: #f0f2f5;
+            font-family: Tahoma, sans-serif;
+            text-align: center;
+            padding-top: 50px;
+            transition: background-color 0.5s;
+        }
+        .card {
+            background-color: white;
+            width: 400px;
+            margin: 0 auto;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        /* تنسيق الصورة لتكون دائرية وبحجم مناسب */
+        .profile-img {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            object-fit: cover;
+            margin-bottom: 15px;
+            border: 3px solid #3498db;
+        }
+        h1 {
+            color: #2c3e50;
+            margin-bottom: 10px;
+        }
+        p {
+            color: #666;
+            font-size: 16px;
+            line-height: 1.6;
+        }
+        .btn-container {
+            margin-top: 20px;
+        }
+        button {
+            background-color: #3498db;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            font-size: 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover {
+            background-color: #2980b9;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="card">
+        <!-- مكان الصورة الشخصية -->
+<img src="my-photo.jpg" alt="صورة الشخصية" class="profile-img">
+        <h1>مرحباً، أنا مبرمجة مستقبلية!</h1>
+        <p>هذه أول صفحة ويب متكاملة أصممها بنفسي باستخدام HTML و CSS و JavaScript. سعيدة جداً بهذه الخطوة!</p>
+        
+        <div class="btn-container">
+            <button onclick="sayHello()">اضغط للترحيب</button>
+            <button onclick="changeColor()">تغيير لون الخلفية</button>
+        </div>
+    </div>
+
+    <script>
+        function sayHello() {
+            alert("أهلاً بك! أنتِ تسيرن في الطريق الصحيح لتكوني مبرمجة محترفة.");
+        }
+
+        function changeColor() {
+            const colors = ["#ffeaa7", "#55efc4", "#74b9ff", "#fab1a0", "#dfe6e9"];
+            const randomColor = colors[Math.floor(Math.random() * colors.length)];
+            document.body.style.backgroundColor = randomColor;
+        }
+    </script>
+
+</body>
+</html> 
